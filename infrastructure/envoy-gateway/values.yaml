@@ -11,8 +11,14 @@ environments:
 devCorsOrigins:
   - https://dev.kstacks.org
   - https://dev-groups.kstacks.org
-  - https://dev-planner.kstacks.org
-  - http://localhost:3000
+
+# Planner origins are only allowed on the schedules routes, not gateway-wide.
+plannerCorsOrigins:
+  prod:
+    - https://planner.kstacks.org
+  dev:
+    - https://dev-planner.kstacks.org
+    - http://localhost:3000
 
 gateway:
   deployment:

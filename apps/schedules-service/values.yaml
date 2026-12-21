@@ -6,7 +6,8 @@ route:
   gateway:
     name: kstacks-gateway
     namespace: default
-    sectionName: ''
+    # Attach to the HTTPS listener only; dev overrides this with its own listener.
+    sectionName: https-wildcard
   hostname: ''
 config:
   SPRING_PROFILES_ACTIVE: prod

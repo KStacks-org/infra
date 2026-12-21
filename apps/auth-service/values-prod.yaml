@@ -8,4 +8,5 @@ config:
   JWT_REFRESH_TOKEN_PUBLIC_KEY: MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEp+h8BiYPtUs1MP0lPVSl7LZmAHtaqXgB/nHC/LiX5FquhIYYgCqbmUjbu5gl0RNYhPy0lqyIc7WhvmmDS1Ijew==
   JWT_ISSUER: kstack
   APP_OAUTH2_REDIRECT_URI: https://kstacks.org/login-success
+  APP_OAUTH2_ALLOWED_RETURN_ORIGINS: https://kstacks.org,https://groups.kstacks.org,https://planner.kstacks.org
   APP_COOKIE_DOMAIN: kstacks.org

@@ -1,3 +1,28 @@
+{{- define "envoy-gateway.jwt" -}}
+providers:
+  - name: auth-service-provider
+    remoteJWKS:
+      uri: "http://auth-service.{{ .namespace }}.svc.cluster.local/auth/.well-known/jwks.json"
+    extractFrom:
+      headers:
+        - name: Authorization
+          valuePrefix: "Bearer "
+      cookies:
+        {{- if eq .environment "dev" }}
+        - dev_access_token
+        {{- else }}
+        - access_token
+        {{- end }}
+    claimToHeaders:
+      - claim: sub
+        header: X-User-Id
+      - claim: name
+        header: X-User-Name
+      - claim: email
+        header: X-User-Email
+      - claim: gender
+        header: X-User-Gender
+{{- end }}
 {{- range $environment, $settings := .Values.environments }}
 {{- if $settings.enabled }}
 ---
@@ -12,33 +37,8 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: groups-route
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      name: schedules-route
   jwt:
-    providers:
-      - name: auth-service-provider
-        remoteJWKS:
-          uri: "http://auth-service.{{ $settings.namespace }}.svc.cluster.local/auth/.well-known/jwks.json"
-        extractFrom:
-          headers:
-            - name: Authorization
-              valuePrefix: "Bearer "
-          cookies:
-            {{- if eq $environment "dev" }}
-            - dev_access_token
-            {{- else }}
-            - access_token
-            {{- end }}
-        claimToHeaders:
-          - claim: sub
-            header: X-User-Id
-          - claim: name
-            header: X-User-Name
-          - claim: email
-            header: X-User-Email
-          - claim: gender
-            header: X-User-Gender
+    {{- include "envoy-gateway.jwt" (dict "environment" $environment "namespace" $settings.namespace) | nindent 4 }}
   {{- if eq $environment "dev" }}
   cors:
     allowOrigins:
@@ -47,5 +47,27 @@ spec:
     allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
     allowHeaders: ["Content-Type", "Authorization"]
   {{- end }}
+---
+# Envoy attaches one SecurityPolicy per HTTPRoute, so schedules-route carries
+# both JWT auth and the planner-only CORS policy here.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: schedules-jwt-auth
+  namespace: {{ $settings.namespace }}
+spec:
+  mergeType: StrategicMerge
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: schedules-route
+  jwt:
+    {{- include "envoy-gateway.jwt" (dict "environment" $environment "namespace" $settings.namespace) | nindent 4 }}
+  cors:
+    allowOrigins:
+      {{- toYaml (index $.Values.plannerCorsOrigins $environment) | nindent 6 }}
+    allowCredentials: true
+    allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
+    allowHeaders: ["Content-Type", "Authorization"]
 {{- end }}
 {{- end }}

@@ -41,7 +41,8 @@ spec:
 {{- range $environment, $settings := .Values.environments }}
 {{- if $settings.enabled }}
 ---
-# Planner browser access is scoped to the schedule routes instead of the whole gateway.
+# Anonymous share links: planner origins only. schedules-route gets the same
+# CORS settings from schedules-jwt-auth in jwt-auth.yaml.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
@@ -52,17 +53,10 @@ spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      name: schedules-route
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
       name: schedules-public-route
   cors:
     allowOrigins:
-      {{- if eq $environment "dev" }}
-      {{- toYaml $.Values.devCorsOrigins | nindent 6 }}
-      {{- else }}
-      - "https://planner.kstacks.org"
-      {{- end }}
+      {{- toYaml (index $.Values.plannerCorsOrigins $environment) | nindent 6 }}
     allowCredentials: true
     allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
     allowHeaders: ["Content-Type", "Authorization"]

@@ -6,12 +6,12 @@ This PR wires `schedules-service` into the cluster and lets the planner read and
 
 - `apps/schedules-service/`: new Helm chart (`schedules-service` Deployment, Service, ConfigMap, `schedules-route`, and `schedules-public-route`).
 - `bootstrap/values.yaml`: registers `schedules-service` as an Argo CD application.
-- Envoy `jwt-auth.yaml`: adds `schedules-route` to the JWT SecurityPolicy, so `/schedules/**` requires the existing `access_token` cookie and receives `X-User-Id`, `X-User-Name`, `X-User-Email`, `X-User-Gender`.
+- Envoy `jwt-auth.yaml`: a new `schedules-jwt-auth` SecurityPolicy targets `schedules-route`, so `/schedules/**` requires the existing `access_token` cookie (`dev_access_token` in dev) and receives `X-User-Id`, `X-User-Name`, `X-User-Email`, `X-User-Gender`. It shares the JWT provider block with `jwt-auth`, which still targets only `groups-route`.
 - `schedules-public-route`: matches `/schedules/api/public` with a longer prefix than `schedules-route` and has no JWT policy, so shared read-only links work without login.
-- CORS: a `planner-cors` SecurityPolicy allows `https://planner.kstacks.org` only on `schedules-route` and `schedules-public-route`. The gateway-wide CORS policy is unchanged (no planner origin), so planner scripts cannot read credentialed responses from other APIs. Verified before this PR: preflight from the planner origin returned no `access-control-allow-origin`, so every credentialed browser call would fail without this.
-- Routes attach to the HTTPS listener (`sectionName: https-wildcard`) instead of matching both HTTP and HTTPS listeners.
+- CORS: planner origins (`plannerCorsOrigins` in `infrastructure/envoy-gateway/values.yaml`; `https://planner.kstacks.org` in prod) are allowed only on `schedules-route` and `schedules-public-route`. Envoy Gateway attaches only one SecurityPolicy per HTTPRoute, and any extra policy is marked `Conflicted`. For that reason, `schedules-route` gets its CORS settings from `schedules-jwt-auth`, and `schedules-public-route` gets them from `planner-cors` in `cors.yaml`. The gateway-wide CORS policy and `devCorsOrigins` are unchanged (no planner origin), so planner scripts cannot read credentialed responses from other APIs. Verified before this PR: preflight from the planner origin returned no `access-control-allow-origin`, so every credentialed browser call would fail without this.
+- Routes attach only to the HTTPS listener (`sectionName: https-wildcard` in prod, `https-dev-api` in dev) instead of matching both HTTP and HTTPS listeners.
 - Envoy rate limit: 300 requests/minute per `X-User-Id` on `schedules-route`.
-- `auth-service` values: sets `APP_OAUTH2_ALLOWED_RETURN_ORIGINS` so `/auth/login?return_to=` only accepts configured KStacks origins.
+- `auth-service` values: sets `APP_OAUTH2_ALLOWED_RETURN_ORIGINS` per environment so `/auth/login?return_to=` only accepts that environment's KStacks origins. Prod accepts `kstacks.org`, `groups.kstacks.org`, and `planner.kstacks.org`. Dev accepts the `dev-*` hosts and `http://localhost:3000`.
 
 `values-prod.yaml` in the new chart intentionally carries `prod-PLACEHOLDER`. The `schedules-service` publish workflow writes `prod-<sha>` into this file after the first image build, the same way every other service tag is managed. The pod will not start between merging this PR and that first pipeline run; sequence the merges as listed below.
 
@@ -44,6 +44,10 @@ Merging planner before its backend is live leaves anonymous use working and only
 ### 3. Verification
 
 ```bash
+# schedules-jwt-auth and planner-cors must be Accepted, not Conflicted.
+kubectl -n default get securitypolicy schedules-jwt-auth planner-cors \
+  -o custom-columns=NAME:.metadata.name,STATUS:.status.ancestors[*].conditions[*].reason
+
 # Must be 401 without a cookie: Envoy rejects before the service is reached.
 curl -s -o /dev/null -w '%{http_code}\n' https://api.kstacks.org/schedules/api/schedules
 

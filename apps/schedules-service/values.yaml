@@ -6,6 +6,7 @@ route:
   gateway:
     name: kstacks-gateway
     namespace: default
+    sectionName: ''
   hostname: ''
 config:
   SPRING_PROFILES_ACTIVE: prod

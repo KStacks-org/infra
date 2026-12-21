@@ -2,6 +2,8 @@ image:
   tag: dev-PLACEHOLDER
 route:
   hostname: dev-api.kstacks.org
+  gateway:
+    sectionName: https-dev-api
 config:
   DB_NAME: schedules_db_dev
   APP_SHARE_BASE_URL: https://dev-planner.kstacks.org/s/

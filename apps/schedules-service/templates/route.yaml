@@ -7,6 +7,7 @@ spec:
   parentRefs:
     - name: {{ .Values.route.gateway.name }}
       namespace: {{ .Values.route.gateway.namespace }}
+      sectionName: {{ .Values.route.gateway.sectionName | default "https-wildcard" }}
   hostnames:
     - {{ .Values.route.hostname | quote }}
   rules:

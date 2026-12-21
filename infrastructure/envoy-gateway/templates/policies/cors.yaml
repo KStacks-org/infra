@@ -12,7 +12,6 @@ spec:
     allowOrigins:
       - "https://kstacks.org"
       - "https://groups.kstacks.org"
-      - "https://planner.kstacks.org"
     allowCredentials: true
     allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
     allowHeaders: ["Content-Type", "Authorization"]
@@ -38,4 +37,34 @@ spec:
     allowCredentials: true
     allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
     allowHeaders: ["Content-Type", "Authorization"]
+{{- end }}
+{{- range $environment, $settings := .Values.environments }}
+{{- if $settings.enabled }}
+---
+# Planner browser access is scoped to the schedule routes instead of the whole gateway.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: planner-cors
+  namespace: {{ $settings.namespace }}
+spec:
+  mergeType: StrategicMerge
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: schedules-route
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: schedules-public-route
+  cors:
+    allowOrigins:
+      {{- if eq $environment "dev" }}
+      {{- toYaml $.Values.devCorsOrigins | nindent 6 }}
+      {{- else }}
+      - "https://planner.kstacks.org"
+      {{- end }}
+    allowCredentials: true
+    allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
+    allowHeaders: ["Content-Type", "Authorization"]
+{{- end }}
 {{- end }}

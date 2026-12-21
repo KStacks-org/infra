@@ -48,7 +48,7 @@ spec:
           limit:
             requests: 300
             unit: Minute
-
+---
 # Per-IP rate limiting
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy

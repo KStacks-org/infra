@@ -8,7 +8,8 @@ This PR wires `schedules-service` into the cluster and lets the planner read and
 - `bootstrap/values.yaml`: registers `schedules-service` as an Argo CD application.
 - Envoy `jwt-auth.yaml`: adds `schedules-route` to the JWT SecurityPolicy, so `/schedules/**` requires the existing `access_token` cookie and receives `X-User-Id`, `X-User-Name`, `X-User-Email`, `X-User-Gender`.
 - `schedules-public-route`: matches `/schedules/api/public` with a longer prefix than `schedules-route` and has no JWT policy, so shared read-only links work without login.
-- Envoy CORS: adds `https://planner.kstacks.org` to the production allowlist. Verified before this PR: preflight from that origin returned no `access-control-allow-origin`, so every credentialed browser call would fail without this.
+- CORS: a `planner-cors` SecurityPolicy allows `https://planner.kstacks.org` only on `schedules-route` and `schedules-public-route`. The gateway-wide CORS policy is unchanged (no planner origin), so planner scripts cannot read credentialed responses from other APIs. Verified before this PR: preflight from the planner origin returned no `access-control-allow-origin`, so every credentialed browser call would fail without this.
+- Routes attach to the HTTPS listener (`sectionName: https-wildcard`) instead of matching both HTTP and HTTPS listeners.
 - Envoy rate limit: 300 requests/minute per `X-User-Id` on `schedules-route`.
 - `auth-service` values: sets `APP_OAUTH2_ALLOWED_RETURN_ORIGINS` so `/auth/login?return_to=` only accepts configured KStacks origins.
 
@@ -16,26 +17,20 @@ This PR wires `schedules-service` into the cluster and lets the planner read and
 
 ## Cluster tasks before or with the merge
 
-### 1. Create the database
+### 1. Create the database and a dedicated role
 
-The service runs Flyway on startup and needs an empty `schedules_db`. Reuse the existing Postgres cluster and the shared `db-creds-infisical` secret; no new secret is required.
-
-Read the shared DB user:
+The service runs Flyway on startup and needs an empty `schedules_db`. Do not reuse the shared `db-creds-infisical` credential: it is distributed to several services, and sharing it would extend its blast radius. Create a dedicated login role and grant it only `schedules_db`.
 
 ```bash
-kubectl -n default get secret db-creds-infisical -o jsonpath='{.data.DB_USER}' | base64 -d
+kubectl -n default exec -it cnpg-cluster-1 -- psql -U postgres <<'SQL'
+CREATE ROLE schedules_user LOGIN PASSWORD '<strong-password>';
+CREATE DATABASE schedules_db OWNER schedules_user;
+SQL
 ```
 
-Create the database on the CNPG primary (substitute `<DB_USER>`):
+Create a Kubernetes secret named `schedules-db-creds` (through the existing Infisical sync flow) with `DB_HOST`, `DB_PORT`, `DB_USER=schedules_user`, `DB_PASS=<strong-password>`. The deployment reads those keys; `DB_NAME=schedules_db` comes from `schedules-config`. Flyway creates the `schedules` table on first boot. `spring.jpa.hibernate.ddl-auto=validate` fails fast if the schema does not match the migration.
 
-```bash
-kubectl -n default get pods -l cnpg.io/cluster=cnpg-cluster
-kubectl -n default exec -it cnpg-cluster-1 -- psql -U postgres -c "CREATE DATABASE schedules_db OWNER \"<DB_USER>\";"
-```
-
-The deployment expects `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASS` from `db-creds-infisical` and `DB_NAME=schedules_db` from `schedules-config`. If the shared secret uses different key names, add the missing keys to it or map them in the chart. Flyway creates the `schedules` table on first boot. `spring.jpa.hibernate.ddl-auto=validate` will fail fast if the schema does not match the migration.
-
-If the removed `schedules-service/.env` ever pointed at a live database password, rotate that password in Infisical. The file is out of Git now, but the old value remains in history.
+The removed `schedules-service/.env` is no longer tracked, but its old DB credentials remain in Git history. Rotate that shared DB password if it was a live one.
 
 ### 2. Merge order
 
@@ -67,4 +62,6 @@ Then sign in at https://planner.kstacks.org, create schedules in two browsers, a
 
 ## Rollback
 
-Delete the `schedules-service` application from `bootstrap/values.yaml` or revert this PR. The planner falls back to localStorage when the API is unreachable and keeps existing local schedules; no client data is destroyed by removing the backend. The `schedules_db` database can be dropped separately once no rollout is in progress.
+Revert this PR or remove `schedules-service` from `bootstrap/values.yaml`. The planner falls back to localStorage when the API is unreachable and keeps existing local schedules.
+
+Removing the application is the only rollback step and leaves all rows in place. Do not drop `schedules_db` as part of a service rollback. Treat data retirement as a separate change: take a `pg_dump` of `schedules_db`, verify the dump restores into a scratch database, and only then drop the original. A fresh Flyway deployment recreates the schema but not user records.

@@ -2,5 +2,7 @@ image:
   tag: prod-PLACEHOLDER
 route:
   hostname: api.kstacks.org
+  gateway:
+    sectionName: https-wildcard
 config:
   DB_NAME: schedules_db

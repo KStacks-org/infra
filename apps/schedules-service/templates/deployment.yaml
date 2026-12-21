@@ -33,7 +33,7 @@ spec:
             - configMapRef:
                 name: schedules-config
             - secretRef:
-                name: db-creds-infisical
+                name: schedules-db-creds
           livenessProbe:
             httpGet:
               path: /schedules/actuator/health/liveness

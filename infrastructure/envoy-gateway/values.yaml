@@ -11,6 +11,8 @@ environments:
 devCorsOrigins:
   - https://dev.kstacks.org
   - https://dev-groups.kstacks.org
+  - https://dev-planner.kstacks.org
+  - http://localhost:3000
 
 gateway:
   deployment:

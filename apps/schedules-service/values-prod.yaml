@@ -1,0 +1,6 @@
+image:
+  tag: prod-PLACEHOLDER
+route:
+  hostname: api.kstacks.org
+config:
+  DB_NAME: schedules_db

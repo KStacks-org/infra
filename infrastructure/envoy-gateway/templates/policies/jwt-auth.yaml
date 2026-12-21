@@ -12,6 +12,9 @@ spec:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
       name: groups-route
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: schedules-route
   jwt:
     providers:
       - name: auth-service-provider

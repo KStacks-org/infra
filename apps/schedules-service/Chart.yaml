@@ -1,0 +1,5 @@
+apiVersion: v2
+name: schedules-service
+description: schedules-service application
+type: application
+version: 0.1.0

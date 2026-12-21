@@ -1,0 +1,15 @@
+replicaCount: 1
+image:
+  repository: ghcr.io/kstacks-org/schedules-service
+  tag: ''
+route:
+  gateway:
+    name: kstacks-gateway
+    namespace: default
+  hostname: ''
+config:
+  SPRING_PROFILES_ACTIVE: prod
+  DB_DDL_AUTO: validate
+  SERVER_SERVLET_CONTEXT_PATH: /schedules
+  SERVER_FORWARD_HEADERS_STRATEGY: native
+  APP_SHARE_BASE_URL: https://planner.kstacks.org/s/

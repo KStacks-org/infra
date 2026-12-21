@@ -19,4 +19,5 @@ apps:
   - groups-service
   - index-frontend
   - planner-frontend
+  - schedules-service
   - portal-frontend

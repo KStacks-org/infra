@@ -16,3 +16,4 @@ config:
   GENDERIZE_SERVICE_URL: http://genderize-service
   JWT_ACCESS_TOKEN_EXPIRATION: '300000'
   JWT_REFRESH_TOKEN_EXPIRATION: '604800000'
+  APP_OAUTH2_ALLOWED_RETURN_ORIGINS: https://kstacks.org,https://planner.kstacks.org,https://groups.kstacks.org,https://dev.kstacks.org,https://dev-planner.kstacks.org,https://dev-groups.kstacks.org

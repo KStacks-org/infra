@@ -8,3 +8,4 @@ config:
   APP_OAUTH2_REDIRECT_URI: https://dev.kstacks.org/login-success
   APP_COOKIE_ACCESS_TOKEN_NAME: dev_access_token
   APP_COOKIE_REFRESH_TOKEN_NAME: dev_refresh_token
+  APP_OAUTH2_ALLOWED_RETURN_ORIGINS: http://localhost:3000,https://dev.kstacks.org,https://dev-planner.kstacks.org,https://dev-groups.kstacks.org

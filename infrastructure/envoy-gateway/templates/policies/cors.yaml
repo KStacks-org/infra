@@ -12,6 +12,7 @@ spec:
     allowOrigins:
       - "https://kstacks.org"
       - "https://groups.kstacks.org"
+      - "https://planner.kstacks.org"
     allowCredentials: true
     allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
     allowHeaders: ["Content-Type", "Authorization"]

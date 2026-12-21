@@ -25,6 +25,30 @@ spec:
             requests: 300
             unit: Minute
 ---
+# Per-user rate limiting for schedule sync
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: schedules-rate-limit
+  namespace: {{ $settings.namespace }}
+spec:
+  mergeType: StrategicMerge
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: schedules-route
+  rateLimit:
+    type: Global
+    global:
+      rules:
+        - clientSelectors:
+            - headers:
+                - name: X-User-Id
+                  type: Distinct
+          limit:
+            requests: 300
+            unit: Minute
+
 # Per-IP rate limiting
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: BackendTrafficPolicy

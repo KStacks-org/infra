@@ -27,9 +27,6 @@ spec:
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      name: auth-route
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
       name: catalog-route
   cors:
     allowOrigins:
@@ -40,6 +37,32 @@ spec:
 {{- end }}
 {{- range $environment, $settings := .Values.environments }}
 {{- if $settings.enabled }}
+---
+# The planner calls /auth/me, /auth/refresh and /auth/logout cross-origin.
+# Keep the existing web origins and add the environment's planner origins.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: auth-cors
+  namespace: {{ $settings.namespace }}
+spec:
+  mergeType: StrategicMerge
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: auth-route
+  cors:
+    allowOrigins:
+      {{- if eq $environment "dev" }}
+      {{- toYaml $.Values.devCorsOrigins | nindent 6 }}
+      {{- else }}
+      - "https://kstacks.org"
+      - "https://groups.kstacks.org"
+      {{- end }}
+      {{- toYaml (index $.Values.plannerCorsOrigins $environment) | nindent 6 }}
+    allowCredentials: true
+    allowMethods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"]
+    allowHeaders: ["Content-Type", "Authorization"]
 ---
 # Anonymous share links: planner origins only. schedules-route gets the same
 # CORS settings from schedules-jwt-auth in jwt-auth.yaml.

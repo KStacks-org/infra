@@ -1,4 +1,4 @@
 image:
-  tag: dev-ee84c54
+  tag: dev-65528b6
 route:
   hostname: dev-planner.kstacks.org

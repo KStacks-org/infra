@@ -1,4 +1,4 @@
 image:
-  tag: prod-6473edf
+  tag: prod-a0a7b88
 route:
   hostname: index.kstacks.org

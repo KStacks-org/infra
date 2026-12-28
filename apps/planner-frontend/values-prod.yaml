@@ -1,4 +1,4 @@
 image:
-  tag: prod-92f9ea1
+  tag: prod-a897746
 route:
   hostname: planner.kstacks.org
